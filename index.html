@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi Password Generator</title>
+    <!-- Font Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4F46E5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-secondary: #6b7280;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container { width: 100%; max-width: 900px; }
+
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { font-size: 2rem; color: var(--primary-color); }
+        header p { color: var(--text-secondary); }
+
+        .app-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .app-layout { grid-template-columns: 1fr 1.2fr; align-items: start; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 25px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .network-list-card h2 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .wifi-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .wifi-item:hover {
+            border-color: var(--primary-color);
+            background-color: #fefeff;
+        }
+
+        .wifi-item.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .wifi-info h4 { font-size: 1rem; margin-bottom: 4px; }
+        .wifi-info span { font-size: 0.8rem; opacity: 0.8; }
+
+        .detail-view { text-align: center; }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 0;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            opacity: 0.3;
+        }
+
+        .hidden { display: none !important; }
+
+        .selected-network-header {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        #selected-ssid { font-size: 1.8rem; color: var(--text-main); }
+
+        .signal-badge {
+            display: inline-block;
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .btn-primary:hover { background-color: var(--primary-hover); }
+
+        .password-results { margin-top: 30px; text-align: left; }
+
+        .password-results h4 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .password-list { list-style: none; }
+
+        .pass-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        .copy-tag {
+            font-size: 0.7rem;
+            background: #cbd5e1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Poppins', sans-serif;
+            color: #475569;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>🔍 Wifi Scanner</h1>
+            <p>Pilih jaringan untuk melihat password</p>
+        </header>
+
+        <main class="app-layout">
+            <!-- Daftar Wi-Fi -->
+            <section class="card network-list-card">
+                <h2>Jaringan Tersedia</h2>
+                <div id="wifi-list" class="wifi-list">
+                    <div style="padding:15px; color:#666;">Memindai jaringan...</div>
+                </div>
+            </section>
+
+            <!-- Hasil Password -->
+            <section class="card result-card">
+                <div id="empty-state" class="empty-state">
+                    <div class="icon">📶</div>
+                    <p>Pilih jaringan di samping untuk memulai</p>
+                </div>
+
+                <div id="detail-view" class="detail-view hidden">
+                    <div class="selected-network-header">
+                        <h3 id="selected-ssid">Nama Jaringan</h3>
+                        <span class="signal-badge">Strong</span>
+                    </div>
+                    
+                    <div class="actions">
+                        <button id="btn-generate" class="btn-primary">
+                            🔄 Generate Password Baru
+                        </button>
+                    </div>
+
+                    <div class="password-results">
+                        <h4>Kemungkinan Password:</h4>
+                        <ul id="password-list" class="password-list"></ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // --- DATA DUMMY ---
+        const networks = [
+            { id: 1, name: "Wifi_Kantor_Utama", signal: 95, type: "WPA2" },
+            { id: 2, name: "Hotspot_Andi", signal: 80, type: "WPA2" },
+            { id: 3, name: "Indihome_Gs_992", signal: 65, type: "WPA2" },
+            { id: 4, name: "LAN_Jaringan_Sekolah", signal: 90, type: "Open" },
+            { id: 5, name: "Cafe_Coffee_Sign", signal: 50, type: "WPA2" },
+            { id: 6, name: "T不相忘(5G)", signal: 45, type: "WPA2" }
+        ];
+
+        // --- ELEMEN DOM ---
+        const wifiListEl = document.getElementById('wifi-list');
+        const emptyStateEl = document.getElementById('empty-state');
+        const detailViewEl = document.getElementById('detail-view');
+        const selectedSsidEl = document.getElementById('selected-ssid');
+        const passwordListEl = document.getElementById('password-list');
+        const generateBtn = document.getElementById('btn-generate');
+        
+        let currentSelectedId = null;
+
+        // --- FUNGSI UTAMA ---
+        function init() {
+            wifiListEl.innerHTML = '';
+            
+            networks.forEach(network => {
+                const item = document.createElement('div');
+                item.className = 'wifi-item';
+                item.dataset.id = network.id;
+                
+                let signalColor = 'red';
+                if(network.signal > 70) signalColor = '#10b981';
+                else if(network.signal > 40) signalColor = 'orange';
+
+                item.innerHTML = `
+                    <div class="wifi-info">
+                        <h4>${network.name}</h4>
+                        <span>Keamanan: ${network.type}</span>
+                    </div>
+                    <div class="signal-strength" style="color: ${signalColor}; font-weight: bold;">
+                        ${network.signal}%
+                    </div>
+                `;
+
+                item.addEventListener('click', () => selectNetwork(network.id));
+                wifiListEl.appendChild(item);
+            });
+        }
+
+        function selectNetwork(id) {
+            currentSelectedId = id;
+            const network = networks.find(n => n.id === id);
+
+            document.querySelectorAll('.wifi-item').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.wifi-item[data-id="${id}"]`).classList.add('active');
+
+            emptyStateEl.classList.add('hidden');
+            detailViewEl.classList.remove('hidden');
+            selectedSsidEl.textContent = network.name;
+
+            generatePasswords(network.name);
+        }
+
+        function generatePasswords(networkNameSeed) {
+            passwordListEl.innerHTML = '';
+            
+            for(let i = 0; i < 3; i++) {
+                let displayPass = createRandomString(8);
+                if(i === 1) displayPass = networkNameSeed.substring(0, 3) + Math.floor(Math.random() * 1000);
+                if(i === 2) displayPass = "Password" + Math.floor(Math.random() * 100);
+
+                const li = document.createElement('li');
+                li.className = 'pass-item';
+                li.innerHTML = `
+                    <span>${displayPass}</span>
+                    <span class="copy-tag">Salin</span>
+                `;
+                passwordListEl.appendChild(li);
+            }
+        }
+
+        function createRandomString(length) {
+            const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";
+            let result = "";
+            for (let i = 0; i < length; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        // --- EVENT LISTENER ---
+        generateBtn.addEventListener('click', () => {
+            const network = networks.find(n => n.id === currentSelectedId);
+            generatePasswords(network.name);
+            
+            const originalText = generateBtn.innerText;
+            generateBtn.innerText = "✔ Terkirim!";
+            setTimeout(() => { generateBtn.innerText = originalText; }, 1000);
+        });
+
+        // Jalankan aplikasi saat page load
+        init();
+    </script>
+</body>
+</html>
